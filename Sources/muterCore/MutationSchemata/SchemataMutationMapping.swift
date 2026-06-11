@@ -63,6 +63,18 @@ final class SchemataMutationMapping {
     ) -> MutationSchemata? {
         mappings[codeBlockSyntax]
     }
+
+    /// The original source tree these mappings were built from.
+    ///
+    /// The mapping is keyed by `CodeBlockItemListSyntax` nodes, and SwiftSyntax
+    /// nodes equate/hash by identity within their own tree — so `schemata(_:)`
+    /// only matches nodes from that exact tree. A freshly re-parsed tree yields
+    /// non-matching node identities, which silently inserts zero mutations.
+    /// Each key node retains its tree, so `root` recovers the exact tree whose
+    /// node identities match the keys. Rewrite *this* tree, never a re-parse.
+    var sourceCode: SourceFileSyntax? {
+        mappings.keys.first?.root.as(SourceFileSyntax.self)
+    }
 }
 
 extension SchemataMutationMapping: Codable {

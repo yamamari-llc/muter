@@ -129,7 +129,13 @@ extension MuterConfiguration {
                 testCommandArguments[destinationIndex],
                 testCommandArguments[destinationIndex + 1],
                 "-xctestrun",
-                testRunFile
+                testRunFile,
+                // -quiet suppresses xcodebuild's per-test "Executed N tests..." spam
+                // (which bloated per-mutant logs to ~0.4GB each and got read fully
+                // into RAM at classification time). It still emits "** TEST FAILED **",
+                // failure counts, and build errors — the only signals TestSuiteOutcome
+                // parses — so mutant killed/survived classification is unaffected.
+                "-quiet"
             ]
         case .swift:
             return arguments + ["--skip-build"]

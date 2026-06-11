@@ -12,10 +12,17 @@ struct ApplySchemata: MutationStep {
         with state: AnyMutationTestState
     ) async throws -> [MutationTestState.Change] {
         for mutationMap in state.mutationMapping {
-            // Try cached source code first, fall back to re-parsing
-            // Re-parsing on demand prevents memory exhaustion on large codebases
+            // Rewrite the SAME tree the mapping was built from. Its node keys
+            // retain that tree (via `root`), so node-identity lookups in
+            // MuterRewriter match. Re-parsing the file produces a fresh tree
+            // whose nodes never match the keys, silently inserting zero
+            // mutations (every mutant then falsely "survives" → 0% score).
+            // Fall back to the cache / a re-parse only if the tree is somehow
+            // unavailable.
             let sourceCode: SourceFileSyntax
-            if let cached = state.sourceCodeByFilePath[mutationMap.filePath] {
+            if let original = mutationMap.sourceCode {
+                sourceCode = original
+            } else if let cached = state.sourceCodeByFilePath[mutationMap.filePath] {
                 sourceCode = cached
             } else if let parsed = loadSourceCode(from: mutationMap.filePath) {
                 sourceCode = parsed
