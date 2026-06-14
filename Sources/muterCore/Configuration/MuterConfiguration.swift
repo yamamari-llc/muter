@@ -124,6 +124,13 @@ extension MuterConfiguration {
             guard let destinationIndex = indexOfArgument("-destination") else {
                 return arguments
             }
+            // Forward any -only-testing:/-skip-testing: scoping from the config so a
+            // run can restrict each mutant to the tests that exercise the mutated
+            // file (coverage/citation-based test selection) instead of the whole
+            // suite. These are single colon-form tokens; everything else is dropped.
+            let testScoping = testCommandArguments.filter {
+                $0.hasPrefix("-only-testing") || $0.hasPrefix("-skip-testing")
+            }
             return [
                 "test-without-building",
                 testCommandArguments[destinationIndex],
@@ -135,8 +142,8 @@ extension MuterConfiguration {
                 // into RAM at classification time). It still emits "** TEST FAILED **",
                 // failure counts, and build errors — the only signals TestSuiteOutcome
                 // parses — so mutant killed/survived classification is unaffected.
-                "-quiet"
-            ]
+                "-quiet",
+            ] + testScoping
         case .swift:
             return arguments + ["--skip-build"]
         case .unknown:
